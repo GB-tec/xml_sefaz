@@ -1,17 +1,17 @@
 {
-  "name": "playwright",
+  "name": "sefaz-xml",
+  "productName": "SEFAZ XML",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "dependencies": {
-    "playwright": "^1.66.0",
-    "xlsx": "^0.18.5"
+  "description": "Download de XML NF-e na SEFAZ-MT",
+  "author": "GB Sistemas",
+  "main": "main.js",
+  "scripts": { "start": "electron .", "dist": "electron-builder --win --x64" },
+  "dependencies": { "playwright": "^1.55.0", "xlsx": "^0.18.5" },
+  "devDependencies": { "electron": "^38.0.0", "electron-builder": "^26.0.0" },
+  "build": {
+    "appId": "br.com.gbsistemas.sefazxml",
+    "files": ["main.js", "server.js", "automacao.js", "nfe-html-to-xml.js", "index.html", "painel.html", "icon.ico"],
+    "win": { "target": "nsis", "icon": "icon.ico", "signAndEditExecutable": false },
+    "nsis": { "oneClick": true, "runAfterFinish": true, "artifactName": "SEFAZ-XML-Setup-${version}.exe" }
   }
 }

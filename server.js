@@ -1,13 +1,11 @@
 const http = require('http');
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
-const { exec } = require('child_process');
 const XLSX = require('xlsx');
 const auto = require('./automacao');
 
 const PORT = process.env.PORT || 3000;
-const ARQ_JSON = path.join(__dirname, 'dados.json');
+const ARQ_JSON = path.join(process.env.DADOS_DIR || __dirname, 'dados.json');
 const MAX_BODY = 80 * 1024 * 1024;
 
 // Colunas fixas (informadas por você): D = chave, J = emissor (Saídas), O = destinatário (Entradas)
@@ -146,16 +144,18 @@ const json = (res, code, obj) => {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Private-Network': 'true',
   });
   res.end(JSON.stringify(obj));
 };
 
-http.createServer(async (req, res) => {
+module.exports = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type',
+      'Access-Control-Allow-Private-Network': 'true',
     });
     return res.end();
   }
@@ -165,6 +165,19 @@ http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(path.join(__dirname, 'index.html')));
     }
     if (req.method === 'GET' && req.url === '/status') return json(res, 200, auto.status);
+    if (req.method === 'GET' && req.url === '/config') {
+      return json(res, 200, {
+        crc: auto.config.crc(),
+        senha: auto.config.senha(),
+        pasta: auto.config.pasta(),
+        notificar: auto.config.notificar(),
+      });
+    }
+
+    if (req.method === 'POST' && req.url === '/parar') {
+      await auto.parar();
+      return json(res, 200, { ok: true });
+    }
 
     if (req.method === 'POST' && req.url === '/gerar') {
       const { arquivos } = JSON.parse(await lerBody(req));
@@ -176,10 +189,13 @@ http.createServer(async (req, res) => {
       if (!fs.existsSync(ARQ_JSON)) return json(res, 200, { ok: false, erro: 'dados.json não existe. Gere o JSON primeiro.' });
       if (['login', 'consulta'].includes(auto.status.fase)) return json(res, 200, { ok: false, erro: 'Automação já em andamento.' });
       const bodyTxt = await lerBody(req).catch(() => '{}');
-      let pastaDestino = '';
-      try { pastaDestino = JSON.parse(bodyTxt || '{}').pastaDestino || ''; } catch (_) { }
+      let cfg = {};
+      try { cfg = JSON.parse(bodyTxt || '{}'); } catch (_) { }
       const dados = JSON.parse(fs.readFileSync(ARQ_JSON, 'utf8'));
-      auto.rodar(dados, pastaDestino).catch(e => console.error(e));
+      auto.rodar(dados, {
+        crc: (cfg.crc || '').trim(),
+        senha: cfg.senha || '',
+      }).catch(e => console.error(e));
       return json(res, 200, { ok: true });
     }
 
@@ -187,18 +203,4 @@ http.createServer(async (req, res) => {
   } catch (e) {
     json(res, 500, { ok: false, erro: e.message });
   }
-}).listen(PORT, '0.0.0.0', () => {
-  const url = `http://localhost:${PORT}`;
-  console.log(`Local: ${url}`);
-  const nets = os.networkInterfaces();
-  for (const list of Object.values(nets)) {
-    for (const net of list || []) {
-      if (net.family === 'IPv4' && !net.internal) {
-        console.log(`Rede:  http://${net.address}:${PORT}`);
-      }
-    }
-  }
-  if (process.platform === 'win32' && !process.env.pm_id && !process.env.SEM_NAVEGADOR) {
-    exec(`start ${url}`);
-  }
-});
+}).listen(PORT, '127.0.0.1');

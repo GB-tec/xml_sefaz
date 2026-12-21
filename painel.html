@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>SEFAZ XML - Configurações</title>
+<style>
+  :root {
+    --bg: #f3f4f6; --card: #ffffff; --ink: #1b1f24; --mut: #5b6571; --line: #d0d7de;
+    --acc: #1f5fbf; --ok: #17794a; --err: #b3261e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #15181b; --card: #1d2125; --ink: #e6e9ec; --mut: #97a1ac; --line: #373e46;
+      --acc: #6aa3f5; --ok: #4cc38a; --err: #ff8a80;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px; background: var(--bg); color: var(--ink);
+    font: 13px/1.45 "Segoe UI", system-ui, sans-serif; user-select: none;
+  }
+  h1 { font-size: 17px; margin: 0 0 12px; }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  input[type="text"], input[type="password"] {
+    width: 100%; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--bg); color: var(--ink); font: inherit;
+  }
+  input:focus { outline: 2px solid var(--acc); border-color: var(--acc); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row input { flex: 1; }
+  .chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-weight: 400; cursor: pointer; }
+  button {
+    padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px;
+    background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
+  }
+  button.primary { background: var(--acc); color: #fff; border-color: var(--acc); }
+  button.danger { background: var(--err); color: #fff; border-color: var(--err); }
+  button:disabled { opacity: .5; cursor: default; }
+  .actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .badge { font-weight: 700; color: var(--acc); }
+  .msg { font-size: 12px; color: var(--ok); min-height: 16px; }
+  pre {
+    margin: 8px 0 0; padding: 10px 12px; background: #0b0f14; color: #7ee787;
+    border: 1px solid #26303d; border-radius: 6px;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5);
+    font: 11.5px/1.5 "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+    height: 100px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+    scrollbar-color: #30363d #0b0f14;
+  }
+</style>
+</head>
+<body>
+  <h1>SEFAZ XML — Painel e Configurações</h1>
+
+  <div class="card">
+    <div class="status-line">
+      <span>Status: <span id="fase" class="badge">parado</span> <span id="prog"></span></span>
+      <div class="row">
+        <button id="btnAbrir" type="button">Abrir no navegador</button>
+        <button id="btnParar" class="danger" type="button" disabled>Parar</button>
+      </div>
+    </div>
+    <pre id="log">Aguardando...</pre>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="crc">CRC (Login SEFAZ)</label>
+        <input id="crc" type="text">
+      </div>
+      <div>
+        <label for="senha">Senha</label>
+        <input id="senha" type="password" placeholder="Senha do SEFAZ">
+      </div>
+    </div>
+
+    <label for="pasta">Local de salvar os arquivos</label>
+    <div class="row">
+      <input id="pasta" type="text" placeholder="Pasta onde será criada XML\saidas e XML\entradas">
+      <button id="btnPasta" type="button">Procurar...</button>
+    </div>
+
+    <label class="chk">
+      <input id="notificar" type="checkbox">
+      Ativar notificações do Windows ao finalizar
+    </label>
+
+    <div class="actions" style="margin-top: 12px;">
+      <span id="msg" class="msg"></span>
+      <button id="btnSalvar" class="primary" type="button">Salvar configurações</button>
+    </div>
+  </div>
+
+<script>
+const { ipcRenderer } = require('electron');
+const $ = id => document.getElementById(id);
+
+async function carregar() {
+  const cfg = await ipcRenderer.invoke('get-config');
+  $('crc').value = cfg.crc || '';
+  $('senha').value = cfg.senha || '';
+  $('pasta').value = cfg.pasta || '';
+  $('notificar').checked = cfg.notificar !== false;
+}
+
+$('btnPasta').addEventListener('click', async () => {
+  const p = await ipcRenderer.invoke('choose-folder', $('pasta').value);
+  if (p) $('pasta').value = p;
+});
+
+$('btnSalvar').addEventListener('click', async () => {
+  await ipcRenderer.invoke('save-config', {
+    crc: $('crc').value.trim(),
+    senha: $('senha').value,
+    pasta: $('pasta').value.trim(),
+    notificar: $('notificar').checked,
+  });
+  $('msg').textContent = 'Configurações salvas!';
+  setTimeout(() => { $('msg').textContent = ''; }, 2500);
+});
+
+$('btnAbrir').addEventListener('click', () => ipcRenderer.invoke('open-browser'));
+$('btnParar').addEventListener('click', () => ipcRenderer.invoke('stop-auto'));
+
+async function atualizarStatus() {
+  const s = await ipcRenderer.invoke('get-status');
+  $('fase').textContent = s.fase;
+  $('prog').textContent = s.total ? `(${s.feitas}/${s.total})` : '';
+  $('btnParar').disabled = !(s.fase === 'login' || s.fase === 'consulta');
+  $('log').textContent = s.log.length ? s.log.slice(-10).join('\n') : 'Aguardando...';
+  $('log').scrollTop = $('log').scrollHeight;
+}
+
+carregar();
+atualizarStatus();
+setInterval(atualizarStatus, 1000);
+</script>
+</body>
+</html>

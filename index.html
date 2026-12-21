@@ -1,243 +1,454 @@
 <!doctype html>
 <html lang="pt-BR">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inserir planilhas .xls</title>
-<style>
-  :root {
-    --bg: #f3f4f6; --card: #ffffff; --ink: #1b1f24; --mut: #5b6571; --line: #c9d0d8;
-    --acc: #1f5fbf; --ok: #17794a; --err: #b3261e; --warn: #8a5a00;
-  }
-  @media (prefers-color-scheme: dark) {
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chaves .xls</title>
+  <style>
     :root {
-      --bg: #15181b; --card: #1d2125; --ink: #e6e9ec; --mut: #97a1ac; --line: #373e46;
-      --acc: #6aa3f5; --ok: #4cc38a; --err: #ff8a80; --warn: #e6b450;
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --ink: #1b1f24;
+      --mut: #5b6571;
+      --line: #c9d0d8;
+      --acc: #1f5fbf;
+      --ok: #17794a;
+      --err: #b3261e;
+      --warn: #8a5a00;
     }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
-  }
-  main { max-width: 680px; margin: 0 auto; padding: 28px 16px 40px; }
-  h1 { font-size: 22px; font-weight: 600; margin: 0 0 14px; }
 
-  #zona {
-    display: block; border: 2px dashed var(--line); border-radius: 6px; background: var(--card);
-    padding: 26px 16px; text-align: center; color: var(--mut); cursor: pointer;
-  }
-  #zona.sobre { border-color: var(--acc); color: var(--ink); }
-  #zona.travado { opacity: .55; cursor: default; }
-  #zona:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
-  #arq { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15181b;
+        --card: #1d2125;
+        --ink: #e6e9ec;
+        --mut: #97a1ac;
+        --line: #373e46;
+        --acc: #6aa3f5;
+        --ok: #4cc38a;
+        --err: #ff8a80;
+        --warn: #e6b450;
+      }
+    }
 
-  .campo-pasta { margin-bottom: 14px; }
-  .campo-pasta label { display: block; font-weight: 600; margin-bottom: 4px; }
-  .campo-pasta input {
-    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px;
-    background: var(--card); color: var(--ink); font: inherit;
-  }
-  .campo-pasta input:focus { outline: 2px solid var(--acc); border-color: var(--acc); }
-  .campo-pasta small { display: block; margin-top: 4px; color: var(--mut); }
+    * {
+      box-sizing: border-box;
+    }
 
-  #etapas { list-style: none; margin: 16px 0 0; padding: 0; }
-  #etapas li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
-  .ic {
-    width: 20px; height: 20px; flex: none; display: inline-flex;
-    align-items: center; justify-content: center; font-weight: 700; border-radius: 50%;
-  }
-  [data-s="run"] .ic { border: 3px solid var(--line); border-top-color: var(--acc); animation: g .8s linear infinite; }
-  [data-s="ok"] .ic::before { content: "✓"; color: var(--ok); }
-  [data-s="erro"] .ic::before { content: "✕"; color: var(--err); }
-  [data-s="wait"] .ic::before { content: "○"; color: var(--mut); }
-  [data-s="erro"] .t { color: var(--err); }
-  @keyframes g { to { transform: rotate(360deg); } }
-  @media (prefers-reduced-motion: reduce) { [data-s="run"] .ic { animation-duration: 2.4s; } }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      color: var(--ink);
+      font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
 
-  #aviso {
-    margin-top: 12px; padding: 10px 12px; background: var(--card);
-    border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 4px;
-  }
-  #aviso.erro { border-left-color: var(--err); }
-  #aviso strong { display: block; margin-bottom: 4px; }
-  #aviso .l { display: flex; justify-content: space-between; gap: 12px; }
-  #aviso .l span:last-child { font-variant-numeric: tabular-nums; }
-  #aviso .av { color: var(--warn); margin-top: 6px; }
+    main {
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 28px 16px;
+    }
 
-  #prog { margin-top: 12px; }
-  #trilho { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
-  #barra { height: 100%; width: 0; background: var(--acc); transition: width .3s; }
-  #prog-t { margin-top: 4px; color: var(--mut); font-variant-numeric: tabular-nums; word-break: break-all; }
+    h1 {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 0 14px;
+      text-align: center;
+    }
 
-  #log {
-    margin: 12px 0 0; padding: 8px 10px; background: var(--card); border: 1px solid var(--line);
-    border-radius: 4px; font: 12px/1.5 Consolas, "Courier New", monospace; color: var(--mut);
-    max-height: 150px; overflow: auto; white-space: pre-wrap; word-break: break-all;
-  }
-  [hidden] { display: none !important; }
-</style>
+    #zona {
+      display: block;
+      border: 2px dashed var(--line);
+      border-radius: 6px;
+      background: var(--card);
+      padding: 26px 16px;
+      text-align: center;
+      color: var(--mut);
+      cursor: pointer;
+    }
+
+    #zona.sobre {
+      border-color: var(--acc);
+      color: var(--ink);
+    }
+
+    #zona.travado {
+      opacity: .55;
+      cursor: default;
+    }
+
+    #zona:focus-within {
+      outline: 2px solid var(--acc);
+      outline-offset: 2px;
+    }
+
+    #arq {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+
+    .config {
+      margin-bottom: 14px;
+      padding: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+
+    .config-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .campo label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .campo input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--bg);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .campo input:focus {
+      outline: 2px solid var(--acc);
+      border-color: var(--acc);
+    }
+
+    #etapas {
+      list-style: none;
+      margin: 16px 0 0;
+      padding: 0;
+    }
+
+    #etapas li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 0;
+    }
+
+    .ic {
+      width: 20px;
+      height: 20px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      border-radius: 50%;
+    }
+
+    [data-s="run"] .ic {
+      border: 3px solid var(--line);
+      border-top-color: var(--acc);
+      animation: g .8s linear infinite;
+    }
+
+    [data-s="ok"] .ic::before {
+      content: "✓";
+      color: var(--ok);
+    }
+
+    [data-s="erro"] .ic::before {
+      content: "✕";
+      color: var(--err);
+    }
+
+    [data-s="wait"] .ic::before {
+      content: "○";
+      color: var(--mut);
+    }
+
+    [data-s="erro"] .t {
+      color: var(--err);
+    }
+
+    @keyframes g {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      [data-s="run"] .ic {
+        animation-duration: 2.4s;
+      }
+    }
+
+    #aviso {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--ok);
+      border-radius: 4px;
+    }
+
+    #aviso.erro {
+      border-left-color: var(--err);
+    }
+
+    #aviso strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    #aviso .l {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #aviso .l span:last-child {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #aviso .av {
+      color: var(--warn);
+      margin-top: 6px;
+    }
+
+    #prog {
+      margin-top: 12px;
+    }
+
+    #trilho {
+      height: 8px;
+      background: var(--line);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    #barra {
+      height: 100%;
+      width: 0;
+      background: var(--acc);
+      transition: width .3s;
+    }
+
+    #prog-t {
+      margin-top: 4px;
+      color: var(--mut);
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    #log {
+      margin: 12px 0 0;
+      padding: 12px 14px;
+      background: #0b0f14;
+      color: #7ee787;
+      border: 1px solid #26303d;
+      border-radius: 6px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, .5);
+      font: 12.5px/1.55 "Cascadia Code", "Fira Code", Consolas, "Courier New", monospace;
+      max-height: 180px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      scrollbar-color: #30363d #0b0f14;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
 </head>
+
 <body>
-<main>
-  <h1>Inserir planilhas .xls</h1>
+  <main>
+    <h1>Inserir planilhas .xls</h1>
 
-  <div class="campo-pasta">
-    <label for="pasta">Salvar em</label>
-    <input id="pasta" type="text" placeholder="Ex: C:\Notas\2026 (vazio = pasta padrão XML do sistema)">
-    <small>Dentro desse caminho serão criadas as pastas <code>XML\saidas</code> e <code>XML\entradas</code>.</small>
-  </div>
+    <div class="config">
+      <div class="config-grid">
+        <div class="campo">
+          <label for="crc">CRC</label>
+          <input id="crc" type="text" placeholder="Ex: xxxxxxxxx" autocomplete="username">
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input id="senha" type="password" placeholder="xxxxxxxxx" autocomplete="current-password">
+        </div>
+      </div>
+    </div>
 
-  <label id="zona" for="arq">
-    Arraste 1 ou 2 planilhas (Saídas e/ou Entradas) ou clique para escolher
-    <input id="arq" type="file" accept=".xls,.xlsx" multiple>
-  </label>
+    <label id="zona" for="arq">
+      Arraste 1 ou 2 planilhas (Saídas e/ou Entradas) ou clique para escolher
+      <input id="arq" type="file" accept=".xls,.xlsx" multiple>
+    </label>
 
-  <ul id="etapas">
-    <li id="e1" data-s="wait" hidden><span class="ic"></span><span class="t">Gerar JSON</span></li>
-    <li id="e2" data-s="wait" hidden><span class="ic"></span><span class="t">Automação SEFAZ</span></li>
-  </ul>
+    <ul id="etapas">
+      <li id="e1" data-s="wait" hidden><span class="ic"></span><span class="t">Gerar JSON</span></li>
+      <li id="e2" data-s="wait" hidden><span class="ic"></span><span class="t">Automação SEFAZ</span></li>
+    </ul>
 
-  <div id="aviso" hidden></div>
+    <div id="aviso" hidden></div>
 
-  <div id="prog" hidden>
-    <div id="trilho"><div id="barra"></div></div>
-    <div id="prog-t"></div>
-  </div>
+    <div id="prog" hidden>
+      <div id="trilho">
+        <div id="barra"></div>
+      </div>
+      <div id="prog-t"></div>
+    </div>
 
-  <pre id="log" hidden></pre>
-</main>
+    <pre id="log" hidden></pre>
+  </main>
 
-<script>
-const $ = id => document.getElementById(id);
-const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? '' : 'http://localhost:3000';
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-let ocupado = false, timer = null, etapaAtual = 'e1';
+  <script>
+    const $ = id => document.getElementById(id);
+    const API = (location.hostname === 'localhost' || location.hostname === '127.0.0.1') ? '' : 'http://localhost:3000';
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const brl = v => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    let ocupado = false, timer = null, etapaAtual = 'e1';
 
-function etapa(id, estado, texto) {
-  const el = $(id);
-  el.hidden = false;
-  el.dataset.s = estado;
-  if (texto) el.querySelector('.t').textContent = texto;
-  if (estado === 'run') etapaAtual = id;
-}
+    function etapa(id, estado, texto) {
+      const el = $(id);
+      el.hidden = false;
+      el.dataset.s = estado;
+      if (texto) el.querySelector('.t').textContent = texto;
+      if (estado === 'run') etapaAtual = id;
+    }
 
-function travar(sim) {
-  ocupado = sim;
-  $('zona').classList.toggle('travado', sim);
-  $('arq').disabled = sim;
-  $('pasta').disabled = sim;
-}
+    function travar(sim) {
+      ocupado = sim;
+      $('zona').classList.toggle('travado', sim);
+      $('arq').disabled = sim;
+      $('crc').disabled = sim;
+      $('senha').disabled = sim;
+    }
 
-function limpar() {
-  $('aviso').hidden = true; $('aviso').className = ''; $('aviso').replaceChildren();
-  $('prog').hidden = true; $('log').hidden = true; $('barra').style.width = '0';
-  etapa('e1', 'wait', 'Gerar JSON'); etapa('e2', 'wait', 'Automação SEFAZ');
-  $('e1').hidden = true; $('e2').hidden = true;
-}
+    function limpar() {
+      $('aviso').hidden = true; $('aviso').className = ''; $('aviso').replaceChildren();
+      $('prog').hidden = true; $('log').hidden = true; $('barra').style.width = '0';
+      etapa('e1', 'wait', 'Gerar JSON'); etapa('e2', 'wait', 'Automação SEFAZ');
+      $('e1').hidden = true; $('e2').hidden = true;
+    }
 
-function avisoErro(msg) {
-  const a = $('aviso');
-  a.className = 'erro'; a.hidden = false; a.replaceChildren();
-  const s = document.createElement('strong'); s.textContent = msg; a.append(s);
-}
+    function avisoErro(msg) {
+      const a = $('aviso');
+      a.className = 'erro'; a.hidden = false; a.replaceChildren();
+      const s = document.createElement('strong'); s.textContent = msg; a.append(s);
+    }
 
-function avisoOk(r) {
-  const a = $('aviso');
-  a.className = ''; a.hidden = false; a.replaceChildren();
-  const s = document.createElement('strong'); s.textContent = 'JSON gerado'; a.append(s);
-  [['Saídas', r.resumo.saidas], ['Entradas', r.resumo.entradas]].forEach(([nome, d]) => {
-    if (!d) return;
-    const l = document.createElement('div'); l.className = 'l';
-    const e = document.createElement('span'); e.textContent = `${nome} · ${d.cnpj} · ${d.qtd} notas`;
-    const v = document.createElement('span'); v.textContent = brl(d.total);
-    l.append(e, v); a.append(l);
-  });
-  r.avisos.forEach(t => {
-    const w = document.createElement('div'); w.className = 'av'; w.textContent = '⚠ ' + t; a.append(w);
-  });
-}
+    function avisoOk(r) {
+      const a = $('aviso');
+      a.className = ''; a.hidden = false; a.replaceChildren();
+      const s = document.createElement('strong'); s.textContent = 'JSON gerado'; a.append(s);
+      [['Saídas', r.resumo.saidas], ['Entradas', r.resumo.entradas]].forEach(([nome, d]) => {
+        if (!d) return;
+        const l = document.createElement('div'); l.className = 'l';
+        const e = document.createElement('span'); e.textContent = `${nome} · ${d.cnpj} · ${d.qtd} notas`;
+        const v = document.createElement('span'); v.textContent = brl(d.total);
+        l.append(e, v); a.append(l);
+      });
+      r.avisos.forEach(t => {
+        const w = document.createElement('div'); w.className = 'av'; w.textContent = '⚠ ' + t; a.append(w);
+      });
+    }
 
-const b64 = f => new Promise((ok, no) => {
-  const r = new FileReader();
-  r.onload = () => ok(r.result.split(',')[1]);
-  r.onerror = () => no(new Error('Falha ao ler ' + f.name));
-  r.readAsDataURL(f);
-});
+    const b64 = f => new Promise((ok, no) => {
+      const r = new FileReader();
+      r.onload = () => ok(r.result.split(',')[1]);
+      r.onerror = () => no(new Error('Falha ao ler ' + f.name));
+      r.readAsDataURL(f);
+    });
 
-async function post(url, corpo) {
-  const r = await fetch(API + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
-  return r.json();
-}
+    async function post(url, corpo) {
+      const r = await fetch(API + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      return r.json();
+    }
 
-async function receber(lista) {
-  if (ocupado) return;
-  const files = [...lista];
-  limpar();
-  if (files.length < 1 || files.length > 2 || !files.every(f => /\.xlsx?$/i.test(f.name))) {
-    return avisoErro('Envie 1 ou 2 arquivos .xls (Saídas e/ou Entradas).');
-  }
-  travar(true);
-  etapa('e1', 'run', 'Gerando JSON…');
-  etapa('e2', 'wait', 'Automação SEFAZ');
-  try {
-    const t0 = Date.now();
-    const arquivos = await Promise.all(files.map(async f => ({ nome: f.name, b64: await b64(f) })));
-    const r = await post('/gerar', { arquivos });
-    const resto = 1000 - (Date.now() - t0);
-    if (resto > 0) await sleep(resto); // deixa o spinner visível
-    if (!r.ok) throw new Error(r.erro);
+    async function receber(lista) {
+      if (ocupado) return;
+      const files = [...lista];
+      limpar();
+      if (files.length < 1 || files.length > 2 || !files.every(f => /\.xlsx?$/i.test(f.name))) {
+        return avisoErro('Envie 1 ou 2 arquivos .xls (Saídas e/ou Entradas).');
+      }
+      const crc = $('crc').value.trim();
+      const senha = $('senha').value;
+      if (!crc || !senha) {
+        return avisoErro('Informe o CRC e a Senha na configuração antes de enviar as planilhas.');
+      }
+      localStorage.setItem('sefaz_crc', crc);
+      travar(true);
+      etapa('e1', 'run', 'Gerando JSON…');
+      etapa('e2', 'wait', 'Automação SEFAZ');
+      try {
+        const t0 = Date.now();
+        const arquivos = await Promise.all(files.map(async f => ({ nome: f.name, b64: await b64(f) })));
+        const r = await post('/gerar', { arquivos });
+        const resto = 1000 - (Date.now() - t0);
+        if (resto > 0) await sleep(resto); // deixa o spinner visível
+        if (!r.ok) throw new Error(r.erro);
 
-    etapa('e1', 'ok', 'JSON gerado');
-    avisoOk(r);
-    await sleep(900);
+        etapa('e1', 'ok', 'JSON gerado');
+        avisoOk(r);
+        await sleep(900);
 
-    etapa('e2', 'run', 'Iniciando automação…');
-    const pastaDestino = $('pasta').value.trim();
-    if (pastaDestino) localStorage.setItem('sefaz_pasta_destino', pastaDestino);
-    const i = await post('/iniciar', { pastaDestino });
-    if (!i.ok) throw new Error(i.erro);
-    monitorar();
-  } catch (e) {
-    etapa(etapaAtual, 'erro', e.message);
-    if (etapaAtual === 'e1') avisoErro(e.message);
-    travar(false);
-  }
-}
+        etapa('e2', 'run', 'Iniciando automação…');
+        const i = await post('/iniciar', { crc, senha });
+        if (!i.ok) throw new Error(i.erro);
+        monitorar();
+      } catch (e) {
+        etapa(etapaAtual, 'erro', e.message);
+        if (etapaAtual === 'e1') avisoErro(e.message);
+        travar(false);
+      }
+    }
 
-function monitorar() {
-  clearInterval(timer);
-  const ciclo = async () => {
-    let s;
-    try { s = await (await fetch(API + '/status')).json(); } catch { return; }
-    $('prog').hidden = false; $('log').hidden = false;
-    $('barra').style.width = (s.total ? Math.round(100 * s.feitas / s.total) : 0) + '%';
-    $('prog-t').textContent = `${s.feitas}/${s.total} XMLs` + (s.fase === 'consulta' && s.atual ? ` · ${s.atual}` : '');
-    $('log').textContent = s.log.slice(-8).join('\n');
-    $('log').scrollTop = $('log').scrollHeight;
+    function monitorar() {
+      clearInterval(timer);
+      const ciclo = async () => {
+        let s;
+        try { s = await (await fetch(API + '/status')).json(); } catch { return; }
+        $('prog').hidden = false; $('log').hidden = false;
+        $('barra').style.width = (s.total ? Math.round(100 * s.feitas / s.total) : 0) + '%';
+        $('prog-t').textContent = `${s.feitas}/${s.total} XMLs` + (s.fase === 'consulta' && s.atual ? ` · ${s.atual}` : '');
+        $('log').textContent = s.log.slice(-8).join('\n');
+        $('log').scrollTop = $('log').scrollHeight;
 
-    if (s.fase === 'login') etapa('e2', 'run', 'Aguardando login no SEFAZ — resolva o captcha e clique em Entrar');
-    else if (s.fase === 'consulta') etapa('e2', 'run', 'Baixando XMLs');
-    else if (s.fase === 'pendente') { etapa('e2', 'wait', s.erro); fim(); }
-    else if (s.fase === 'concluido') {
-      etapa('e2', 'ok', `Concluído: ${s.feitas}/${s.total} XMLs` + (s.falhas.length ? ` · ${s.falhas.length} falha(s)` : ''));
-      fim();
-    } else if (s.fase === 'erro') { etapa('e2', 'erro', s.erro); fim(); }
-  };
-  timer = setInterval(ciclo, 1000);
-  ciclo();
-}
+        if (s.fase === 'login') etapa('e2', 'run', 'Aguardando login no SEFAZ — resolva o captcha e clique em Entrar');
+        else if (s.fase === 'consulta') etapa('e2', 'run', 'Baixando XMLs');
+        else if (s.fase === 'pendente') { etapa('e2', 'wait', s.erro); fim(); }
+        else if (s.fase === 'concluido') {
+          etapa('e2', 'ok', `Concluído: ${s.feitas}/${s.total} XMLs` + (s.falhas.length ? ` · ${s.falhas.length} falha(s)` : ''));
+          fim();
+        } else if (s.fase === 'erro') { etapa('e2', 'erro', s.erro); fim(); }
+      };
+      timer = setInterval(ciclo, 1000);
+      ciclo();
+    }
 
-function fim() { clearInterval(timer); travar(false); }
+    function fim() { clearInterval(timer); travar(false); }
 
-const zona = $('zona');
-zona.addEventListener('dragover', e => { e.preventDefault(); if (!ocupado) zona.classList.add('sobre'); });
-zona.addEventListener('dragleave', () => zona.classList.remove('sobre'));
-zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('sobre'); receber(e.dataTransfer.files); });
-$('arq').addEventListener('change', e => { receber(e.target.files); e.target.value = ''; });
-const pastaSalva = localStorage.getItem('sefaz_pasta_destino');
-if (pastaSalva) $('pasta').value = pastaSalva;
-</script>
+    const zona = $('zona');
+    zona.addEventListener('dragover', e => { e.preventDefault(); if (!ocupado) zona.classList.add('sobre'); });
+    zona.addEventListener('dragleave', () => zona.classList.remove('sobre'));
+    zona.addEventListener('drop', e => { e.preventDefault(); zona.classList.remove('sobre'); receber(e.dataTransfer.files); });
+    $('arq').addEventListener('change', e => { receber(e.target.files); e.target.value = ''; });
+    fetch(API + '/config').then(r => r.json()).then(c => {
+      if (c.crc && !$('crc').value) $('crc').value = c.crc;
+      if (c.senha && !$('senha').value) $('senha').value = c.senha;
+    }).catch(() => { });
+    const crcSalvo = localStorage.getItem('sefaz_crc');
+    if (crcSalvo) $('crc').value = crcSalvo;
+  </script>
 </body>
+
 </html>

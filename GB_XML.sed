@@ -1,0 +1,47 @@
+[Version]
+Class=IEXPRESS
+SEDVersion=3
+[Options]
+PackagePurpose=InstallApp
+ShowInstallProgramWindow=0
+HideExtractAnimation=0
+UseLongFileName=1
+InsideCompressed=0
+CAB_FixedSize=0
+CAB_ResvCodeSigning=0
+RebootMode=N
+InstallPrompt=%InstallPrompt%
+DisplayLicense=%DisplayLicense%
+FinishMessage=%FinishMessage%
+TargetName=c:\Users\Usuario\Documents\geral\TEXTE_SEFAZ\Playwright\GB_XML.exe
+FriendlyName=Instalador GB_XML
+AppLaunched=cmd.exe /c instalar.bat
+PostInstallCmd=<None>
+AdminQuietInstCmd=
+UserQuietInstCmd=
+SourceFiles=SourceFiles
+[Strings]
+InstallPrompt=Deseja instalar o GB_XML neste computador?
+DisplayLicense=
+FinishMessage=
+FILE0="instalar.bat"
+FILE1="server.js"
+FILE2="automacao.js"
+FILE3="nfe-html-to-xml.js"
+FILE4="index.html"
+FILE5="package.json"
+FILE6="package-lock.json"
+FILE7="bandeja.ps1"
+FILE8="iniciar-bandeja.vbs"
+[SourceFiles]
+SourceFiles0=c:\Users\Usuario\Documents\geral\TEXTE_SEFAZ\Playwright\
+[SourceFiles0]
+%FILE0%=
+%FILE1%=
+%FILE2%=
+%FILE3%=
+%FILE4%=
+%FILE5%=
+%FILE6%=
+%FILE7%=
+%FILE8%=

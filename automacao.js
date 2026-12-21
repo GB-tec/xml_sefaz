@@ -1,11 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { exec } = require('child_process');
 const { extrairDadosNfeNoBrowser, gerarXmlNfe } = require('./nfe-html-to-xml');
-
-// Credenciais fixas (uso pessoal)
-const LOGIN = 'MT004172OO6';
-const SENHA = 'FENIX0434';
 
 const URL_LOGIN = 'https://www.sefaz.mt.gov.br/acesso/pages/login/login.xhtml';
 const URL_NFE = 'https://www.sefaz.mt.gov.br/nfe/pages/consultanfefechada/consultaNFeRestrita.xhtml';
@@ -18,7 +13,7 @@ function resolverPastas(pastaDestino) {
   const limpa = String(pastaDestino || '').trim();
   const baseXml = limpa
     ? (path.basename(limpa).toLowerCase() === 'xml' ? limpa : path.join(limpa, 'XML'))
-    : path.join(__dirname, 'XML');
+    : path.join(process.env.DADOS_DIR || __dirname, 'XML');
   return {
     saidas: path.join(baseXml, 'saidas'),
     entradas: path.join(baseXml, 'entradas'),
@@ -33,7 +28,7 @@ const SEL = {
   painelCompleta: '#imprNFeComplRest',
 };
 
-const PASTA_DIAG = path.join(__dirname, 'diagnostico');
+const PASTA_DIAG = path.join(process.env.DADOS_DIR || __dirname, 'diagnostico');
 
 // Erro que para a automação e deixa o Chrome aberto para inspeção
 class Pendente extends Error { }
@@ -44,6 +39,7 @@ const dormir = ms => new Promise(r => setTimeout(r, ms));
 // ---------- estado exposto para a página (GET /status) ----------
 const status = { fase: 'parado', total: 0, feitas: 0, atual: '', erro: null, falhas: [], log: [] };
 let contextoAtual = null;
+let cancelado = false;
 
 function log(msg) {
   const hora = new Date().toLocaleTimeString('pt-BR');
@@ -52,13 +48,26 @@ function log(msg) {
   console.log(msg);
 }
 
-function alertar(msg) {
-  const limpa = String(msg).replace(/['"]/g, '');
-  log(`ALERTA: ${limpa}`);
-  const ps = `[System.Media.SystemSounds]::Exclamation.Play(); ` +
-    `Add-Type -AssemblyName PresentationFramework; ` +
-    `[System.Windows.MessageBox]::Show('${limpa}','SEFAZ') | Out-Null`;
-  exec(`powershell -NoProfile -Command "${ps}"`);
+const config = {
+  pasta: () => '',
+  crc: () => '',
+  senha: () => '',
+  notificar: () => true,
+  aoFinalizar: () => { },
+};
+
+async function parar() {
+  cancelado = true;
+  if (status.fase === 'login' || status.fase === 'consulta') {
+    log('Parando automação a pedido do usuário...');
+  }
+  status.fase = 'parado';
+  status.atual = '';
+  if (contextoAtual) {
+    const ctx = contextoAtual;
+    contextoAtual = null;
+    await ctx.close().catch(() => { });
+  }
 }
 
 // ---------- detecção de login ----------
@@ -177,7 +186,7 @@ async function baixarXml(page, chave, destino) {
   const campo = page.locator(SEL.campoChave);
   await campo.waitFor({ state: 'visible', timeout: 30000 });
   const preenchido = await preencherChave(campo, chave);
-  log(`Campo ficou com: ${preenchido}`);
+  log(`Consultando xml: ${preenchido}`);
 
   await page.click(SEL.botaoConsultar);
   await page.waitForLoadState('networkidle').catch(() => { });
@@ -202,7 +211,10 @@ async function baixarXml(page, chave, destino) {
 }
 
 // ---------- execução ----------
-async function rodar(dados, pastaDestino = '') {
+async function rodar(dados, opts = {}) {
+  const crc = String(opts?.crc || config.crc() || '').trim();
+  const senha = String(opts?.senha || config.senha() || '');
+  const pastaDestino = opts?.pastaDestino ?? config.pasta();
   if (status.fase === 'login' || status.fase === 'consulta') {
     throw new Error('Automação já em andamento');
   }
@@ -210,6 +222,7 @@ async function rodar(dados, pastaDestino = '') {
 
   // reinicia o estado (e fecha um Chrome deixado aberto numa rodada anterior)
   if (contextoAtual) { await contextoAtual.close().catch(() => { }); contextoAtual = null; }
+  cancelado = false;
   Object.assign(status, { fase: 'login', total: 0, feitas: 0, atual: '', erro: null, falhas: [], log: [] });
   xmlJaFuncionou = false;
 
@@ -240,14 +253,18 @@ async function rodar(dados, pastaDestino = '') {
     const temForm = await page.locator('#formLogin\\:inputLogin')
       .waitFor({ state: 'visible', timeout: 15000 }).then(() => true).catch(() => false);
     if (temForm) {
-      await page.fill('#formLogin\\:inputLogin', LOGIN);
-      await page.fill('#formLogin\\:inputSenha', SENHA);
-      log('Login e senha preenchidos. Resolva o captcha (se houver) e clique em Entrar.');
+      if (!crc || !senha) {
+        throw new Error('Informe o CRC e a Senha na configuração antes de iniciar.');
+      }
+      await page.fill('#formLogin\\:inputLogin', crc);
+      await page.fill('#formLogin\\:inputSenha', senha);
+      log('CRC e senha preenchidos. Resolva o captcha (se houver) e clique em Entrar.');
     } else {
       log('Formulário de login não apareceu (sessão já ativa?). Vigiando o login...');
     }
 
     const logado = await esperarLogado(context, TIMEOUT_LOGIN_MS);
+    if (cancelado) return;
     if (!logado) throw new Error('Login não identificado em 5 minutos.');
     log(`Logado: ${logado.texto}`);
 
@@ -261,6 +278,7 @@ async function rodar(dados, pastaDestino = '') {
     status.fase = 'consulta';
 
     for (const it of itens) {
+      if (cancelado) return;
       const destino = path.join(pastas[it.tipo], `${it.chave}.xml`);
       status.atual = `${it.tipo}/${it.chave}`;
 
@@ -295,6 +313,7 @@ async function rodar(dados, pastaDestino = '') {
           status.fase = 'pendente';
           status.erro = ultimoErro.message;
           log(status.erro);
+          config.aoFinalizar('SEFAZ: automação parada', status.erro);
           return; // mantém o Chrome aberto
         }
         status.falhas.push(it.chave);
@@ -304,15 +323,17 @@ async function rodar(dados, pastaDestino = '') {
 
     status.fase = 'concluido';
     status.atual = '';
-    alertar(`Concluido: ${status.feitas} de ${status.total} XMLs baixados.`);
+    config.aoFinalizar('SEFAZ: concluído', `${status.feitas} de ${status.total} XMLs baixados` + (status.falhas.length ? `, ${status.falhas.length} falha(s).` : '.'));
     await context.close();
     contextoAtual = null;
   } catch (e) {
+    if (cancelado) return;
     status.fase = 'erro';
     status.erro = e.message;
     log(`ERRO: ${e.message}`);
+    config.aoFinalizar('SEFAZ: erro', e.message);
     if (contextoAtual) { await contextoAtual.close().catch(() => { }); contextoAtual = null; }
   }
 }
 
-module.exports = { rodar, status };
+module.exports = { rodar, parar, status, config };
